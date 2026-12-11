@@ -60,7 +60,13 @@ function App() {
   });
 
   const updateSlider = (id: string, field: "current" | "targetMin" | "targetMax", value: number) => {
-    setSliders(prev => prev.map(s => s.id === id ? { ...s, [field]: value } : s));
+    const next = clamp(value);
+    setSliders(prev => prev.map(s => {
+      if (s.id !== id) return s;
+      if (field === "current") return { ...s, current: next };
+      if (field === "targetMin") return { ...s, targetMin: next, targetMax: s.targetMax === null ? next : Math.max(next, s.targetMax) };
+      return { ...s, targetMin: s.targetMin === null ? next : Math.min(s.targetMin, next), targetMax: next };
+    }));
   };
 
   const exportProfile = () => {
@@ -172,7 +178,8 @@ function App() {
           </div>
           <label className="field-label" htmlFor="profile-name">PROFILE NAME</label>
           <input id="profile-name" className="text-input" value={profileName} onChange={e => setProfileName(e.target.value)} />
-          <div className="profile-meta"><span><span className="mini-dot" /> {sliders.length} tracked sliders</span><span>Scale: 0–100</span></div>
+          <div className="profile-meta"><span><span className="mini-dot" /> {sliders.length} standard parameters</span><span>Scale: 0–100</span></div>
+          <p className="import-hint">Export in Second Life: Develop → Avatar → Character Tests → Appearance to XML.</p>
         </section>
 
         <section className="panel sliders-panel">
