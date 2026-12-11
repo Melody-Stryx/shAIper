@@ -15,7 +15,15 @@ A mesh-agnostic Second Life shape assistant. Users provide a target image, their
 - [ ] Verify importer against real exports from Second Life Viewer and Firestorm.
 - [ ] Add persistent profile storage and explicit reset/replace behaviour.
 
-## Milestone 1: Visual measurement
+## Milestone 1: Desktop application
+
+- [x] Add a standalone Tauri desktop window.
+- [x] Add Windows installer packaging through GitHub Actions.
+- [x] Add signed update checks on application startup.
+- [ ] Complete first signed release after the repository updater secret is configured.
+- [ ] Verify installation and update behaviour on Windows.
+
+## Milestone 2: Visual measurement
 
 - [ ] Add consistent image normalisation and pose/view validation.
 - [ ] Extract body landmarks and silhouette measurements from front and side views.
@@ -23,7 +31,7 @@ A mesh-agnostic Second Life shape assistant. Users provide a target image, their
 - [ ] Show measurement overlays so users can correct bad landmarks.
 - [ ] Identify occlusion, perspective and clothing limitations.
 
-## Milestone 2: Per-avatar calibration
+## Milestone 3: Per-avatar calibration
 
 - [ ] Capture a baseline: slider values + standardised avatar views.
 - [ ] Capture controlled changes: one slider at a time, known delta, same camera and pose.
@@ -31,7 +39,7 @@ A mesh-agnostic Second Life shape assistant. Users provide a target image, their
 - [ ] Detect coupled sliders and non-linear responses.
 - [ ] Persist calibration profiles locally and version them by viewer/body setup without hard-coding a mesh dependency.
 
-## Milestone 3: Range-based matching
+## Milestone 4: Range-based matching
 
 - [ ] Convert target and current images into comparable proportion measurements.
 - [ ] Optimise slider combinations against measured per-avatar responses.
@@ -39,7 +47,7 @@ A mesh-agnostic Second Life shape assistant. Users provide a target image, their
 - [ ] Explain trade-offs and sliders that cannot be inferred from available views.
 - [ ] Never claim an exact match when the input is underdetermined.
 
-## Milestone 4: Usability and export
+## Milestone 5: Usability and export
 
 - [ ] Import/export verified Second Life shape formats.
 - [ ] Export proposed values in a usable format.
