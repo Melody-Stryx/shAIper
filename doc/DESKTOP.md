@@ -20,10 +20,11 @@ A failed or unavailable update check does not prevent the current app from openi
 
 The public key is embedded in `src-tauri/tauri.conf.json`. The matching private key must remain secret and is never committed.
 
-Add these GitHub Actions repository secrets:
+Add this GitHub Actions repository secret:
 
 - `TAURI_SIGNING_PRIVATE_KEY`: the complete contents of the private key file supplied separately.
-- `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: empty for the current unencrypted key. Keep the secret defined even when empty.
+
+The current key is unencrypted, so `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` is intentionally blank and does not need to be added.
 
 GitHub path: repository **Settings → Secrets and variables → Actions → New repository secret**.
 
