@@ -4,15 +4,16 @@
 
 A mesh-agnostic Second Life shape assistant. Users provide a target image, their avatar images, and current shape slider values. The application learns the rendered effect of sliders for that avatar and returns target and acceptable value ranges.
 
-## Milestone 0: Foundation (current)
+## Milestone 0: Foundation
 
 - [x] Establish React + TypeScript + Vite application.
 - [x] Create image intake for target and avatar front/side/back views.
-- [x] Create editable slider profile and JSON import/export.
-- [x] Model recommendations as ranges.
-- [x] Make the unimplemented analysis boundary explicit.
-- [ ] Verify and complete the official Second Life shape parameter catalogue.
-- [ ] Define a robust importer for actual viewer shape exports.
+- [x] Create range-based slider profile and JSON import/export.
+- [x] Import Second Life Appearance-to-XML exports.
+- [x] Read standard shape controls from the official viewer parameter catalogue.
+- [x] Use modern `u8` values and support legacy value conversion.
+- [ ] Verify importer against real exports from Second Life Viewer and Firestorm.
+- [ ] Add persistent profile storage and explicit reset/replace behaviour.
 
 ## Milestone 1: Visual measurement
 
@@ -44,6 +45,13 @@ A mesh-agnostic Second Life shape assistant. Users provide a target image, their
 - [ ] Export proposed values in a usable format.
 - [ ] Add before/after visual comparison and iteration history.
 - [ ] Add calibration quality checks and reproducible test fixtures.
+
+## Data provenance
+
+The standard slider catalogue is derived from Linden Lab's official viewer definition:
+`indra/newview/character/avatar_lad.xml` in https://github.com/secondlife/viewer.
+
+The XML importer follows the documented archetype structure and `u8` slider representation described at https://wiki.secondlife.com/wiki/Mesh/Avatar_Shape_XML_Format.
 
 ## Non-negotiable engineering rules
 

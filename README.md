@@ -4,7 +4,33 @@ A visual-to-slider assistant for Second Life avatar shapes.
 
 ## Product goal
 
-Compare a desired body appearance with a user's current Second Life avatar and recommend **ranges** for the relevant Second Life shape sliders. The system must calibrate against the user's own avatar rather than assume a specific mesh body.
+Compare a desired body appearance with a user's current Second Life avatar and recommend **ranges** for the relevant Second Life shape sliders. The system calibrates against the user's own avatar rather than assume a specific mesh body.
+
+## Current prototype
+
+- Upload a target reference and current avatar front/side/back views.
+- Import a Second Life **Appearance to XML** export directly.
+- Read recognised shape parameters by their official viewer parameter IDs.
+- Use the modern `u8` field when present to recover displayed 0–100 slider values.
+- Support legacy XML `value` fields using the matching official avatar parameter limits.
+- Edit target ranges and export a shAIper JSON profile.
+- Keep image processing and profile data in the browser; no image upload service is used.
+
+### Exporting your shape from Second Life
+
+In a viewer that supports the feature, open the Develop menu and choose **Avatar → Character Tests → Appearance to XML**. The viewer writes an XML archetype export. Import that XML using **Import shape** in shAIper.
+
+The exact menu location can vary by viewer. The XML importer only imports recognised standard shape parameters; non-shape wearables and unrelated appearance parameters are ignored.
+
+## Development
+
+Requires Node.js 20+.
+
+```bash
+npm install
+npm run dev
+npm run build
+```
 
 ## Core principles
 
@@ -12,11 +38,7 @@ Compare a desired body appearance with a user's current Second Life avatar and r
 - Evidence-led: never invent slider mappings or present unvalidated values as measured results.
 - Range-based: return target and acceptable ranges, with trade-offs where sliders interact.
 - Multi-view: use consistent front, side and back views where available; a single image cannot reveal hidden dimensions.
-- User-controlled: images and shape data stay local in the initial client-side prototype.
-
-## Current milestone
-
-Establish the application shell, image intake, shape-value data model, and range-based recommendation interface. The first prototype is deliberately honest about the boundary between collecting inputs and producing validated recommendations.
+- Local-first: images and profile data remain in the browser session unless the user exports them.
 
 ## Planned system
 
@@ -26,15 +48,6 @@ Establish the application shell, image intake, shape-value data model, and range
 4. **Mapping:** learn per-avatar slider response, including coupled effects.
 5. **Optimisation:** find slider ranges that minimise visual proportion differences.
 6. **Output:** reviewable ranges, trade-offs, and exportable shape-value changes.
-
-## Development
-
-Requires Node.js 20+.
-
-```bash
-npm install
-npm run dev
-```
 
 ## Important limitation
 

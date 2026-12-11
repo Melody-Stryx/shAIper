@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState } from "react";
-import { ArrowDownToLine, ArrowUpFromLine, Check, ChevronDown, ImagePlus, Info, Plus, ScanLine, SlidersHorizontal, Sparkles, Trash2, Upload, UserRound, X } from "lucide-react";
-import { groups, starterSliders, type ShapeSlider, type SliderGroup } from "./data/sliders";
+import { ArrowDownToLine, ArrowUpFromLine, Check, ChevronDown, ImagePlus, Info, ScanLine, SlidersHorizontal, Sparkles, Upload, UserRound, X } from "lucide-react";
+import { groups, starterSliders } from "./data/sliders";
+import type { ShapeSlider, SliderGroup } from "./types";
+import { parseShapeXml } from "./lib/shapeXml";
 
 type ImageSlot = "reference" | "front" | "side" | "back";
 type Images = Partial<Record<ImageSlot, string>>;
@@ -67,7 +69,7 @@ function App() {
       version: 1,
       profileName,
       exportedAt: new Date().toISOString(),
-      sliders: sliders.map(({ id, name, group, current, targetMin, targetMax }) => ({ id, name, group, current, targetMin, targetMax }))
+      sliders: sliders.map(({ id, parameterId, name, group, current, targetMin, targetMax }) => ({ id, parameterId, name, group, current, targetMin, targetMax }))
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -81,33 +83,36 @@ function App() {
   const importProfile = async (file?: File) => {
     if (!file) return;
     try {
-      const parsed = JSON.parse(await file.text());
+      const source = await file.text();
+      if (file.name.toLowerCase().endsWith(".xml") || source.trimStart().startsWith("<?xml") || source.includes("<linden_genepool")) {
+        const result = parseShapeXml(source);
+        setSliders(result.sliders);
+        setProfileName(file.name.replace(/\.xml$/i, ""));
+        setImportMessage([`Imported ${result.sliders.filter(s => s.current !== null).length} recognised shape sliders.`, ...result.warnings].join(" "));
+        return;
+      }
+      const parsed = JSON.parse(source);
       const rows = Array.isArray(parsed) ? parsed : parsed.sliders;
       if (!Array.isArray(rows)) throw new Error("No sliders array found.");
-      const imported = rows.map((row: Record<string, unknown>, index: number) => {
-        const current = Number(row.current ?? row.value ?? 50);
-        const min = Number(row.targetMin ?? current);
-        const max = Number(row.targetMax ?? current);
-        const group = groups.includes(row.group as SliderGroup) ? row.group as SliderGroup : "Body";
-        return {
-          id: String(row.id ?? `custom-${index}`),
-          name: String(row.name ?? row.label ?? row.id ?? `Slider ${index + 1}`),
-          group, current: clamp(current), targetMin: clamp(Math.min(min, max)), targetMax: clamp(Math.max(min, max))
-        } satisfies ShapeSlider;
+      const byId = new Map<number, Record<string, unknown>>();
+      for (const row of rows as Record<string, unknown>[]) {
+        if (row.parameterId !== undefined) byId.set(Number(row.parameterId), row);
+      }
+      const imported = starterSliders.map(base => {
+        const row = byId.get(base.parameterId) ?? (rows as Record<string, unknown>[]).find(item => item.id === base.id);
+        if (!row) return base;
+        const nullable = (value: unknown): number | null => value === null || value === undefined || value === "" ? null : clamp(Number(value));
+        const current = nullable(row.current ?? row.value);
+        const low = nullable(row.targetMin);
+        const high = nullable(row.targetMax);
+        return { ...base, current, targetMin: low, targetMax: high };
       });
       setSliders(imported);
       if (parsed.profileName) setProfileName(String(parsed.profileName));
-      setImportMessage(`Imported ${imported.length} slider values.`);
+      setImportMessage(`Imported profile with ${imported.filter(s => s.current !== null).length} current slider values.`);
     } catch (error) {
       setImportMessage(error instanceof Error ? error.message : "Could not read that profile.");
     }
-  };
-
-  const addSlider = () => {
-    const name = window.prompt("Slider name");
-    if (!name?.trim()) return;
-    const id = `custom-${Date.now()}`;
-    setSliders(prev => [...prev, { id, name: name.trim(), group: activeGroup, current: 50, targetMin: 50, targetMax: 50 }]);
   };
 
   return <main className="app-shell">
@@ -116,7 +121,7 @@ function App() {
       <div className="topbar-right">
         <span className="status-dot" /> <span className="status-label">LOCAL WORKSPACE</span>
         <button className="outline-button" onClick={() => importRef.current?.click()}><ArrowUpFromLine size={15} /> Import shape</button>
-        <input ref={importRef} hidden type="file" accept="application/json,.json" onChange={e => { void importProfile(e.target.files?.[0]); e.currentTarget.value = ""; }} />
+        <input ref={importRef} hidden type="file" accept="application/json,.json,application/xml,.xml,text/xml" onChange={e => { void importProfile(e.target.files?.[0]); e.currentTarget.value = ""; }} />
         <button className="primary-button" onClick={exportProfile}><ArrowDownToLine size={15} /> Export profile</button>
       </div>
     </header>
@@ -173,7 +178,7 @@ function App() {
         <section className="panel sliders-panel">
           <div className="panel-heading">
             <div><div className="section-kicker">03 / SLIDER CROSS-REFERENCE</div><h2>Slider ranges</h2></div>
-            <button className="icon-button" title="Add a slider" onClick={addSlider}><Plus size={17} /></button>
+            <span className="tag tag-muted">{sliders.length} PARAMETERS</span>
           </div>
           <p className="panel-copy compact">Enter current values and target ranges. These become the reference data for calibration and matching.</p>
           <div className="tabs" role="tablist">
@@ -181,14 +186,14 @@ function App() {
           </div>
           <div className="slider-list">
             {visibleSliders.map(slider => <div className="slider-row" key={slider.id}>
-              <div className="slider-row-title"><strong>{slider.name}</strong><span>Current <b>{slider.current}</b></span></div>
-              <input aria-label={`${slider.name} current value`} className="range-input current-range" type="range" min="0" max="100" value={slider.current} onChange={e => updateSlider(slider.id, "current", Number(e.target.value))} />
+              <div className="slider-row-title"><strong>{slider.name}</strong><span>Current <b>{slider.current ?? "—"}</b></span></div>
+              <input aria-label={`${slider.name} current value`} className="range-input current-range" type="range" min="0" max="100" value={slider.current ?? 0} disabled={slider.current === null} onChange={e => updateSlider(slider.id, "current", Number(e.target.value))} />
               <div className="target-range-row">
                 <label>Target range</label>
                 <div className="range-fields">
-                  <input aria-label={`${slider.name} target minimum`} type="number" min="0" max="100" value={slider.targetMin} onChange={e => updateSlider(slider.id, "targetMin", clamp(Number(e.target.value)))} />
+                  <input aria-label={`${slider.name} target minimum`} type="number" min="0" max="100" value={slider.targetMin ?? ""} onChange={e => updateSlider(slider.id, "targetMin", clamp(Number(e.target.value)))} />
                   <span>to</span>
-                  <input aria-label={`${slider.name} target maximum`} type="number" min="0" max="100" value={slider.targetMax} onChange={e => updateSlider(slider.id, "targetMax", clamp(Number(e.target.value)))} />
+                  <input aria-label={`${slider.name} target maximum`} type="number" min="0" max="100" value={slider.targetMax ?? ""} onChange={e => updateSlider(slider.id, "targetMax", clamp(Number(e.target.value)))} />
                 </div>
               </div>
             </div>)}

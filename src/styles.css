@@ -105,3 +105,5 @@ footer{display:flex;justify-content:space-between;gap:15px;padding:28px 0 35px;m
 footer b{font-family:'DM Mono';font-weight:400;color:#aaa}
 @media(max-width:980px){.app-shell{padding:0 28px}.workspace-grid{grid-template-columns:1fr}.right-column{grid-template-columns:1fr 1fr}.sliders-panel{grid-row:span 2}}
 @media(max-width:650px){.app-shell{padding:0 16px}.topbar{height:68px}.status-label,.status-dot{display:none}.topbar-right{gap:7px}.outline-button,.primary-button{font-size:0;padding:9px}.outline-button svg,.primary-button svg{width:17px;height:17px}.intro{padding:42px 0 30px}h1{font-size:43px}.workspace-grid,.right-column{grid-template-columns:1fr}.sliders-panel{grid-row:auto}.panel{padding:17px}.avatar-grid{gap:6px}.avatar-grid .image-placeholder{min-height:120px}.avatar-grid .image-card img{height:130px}.cal-step{flex-wrap:wrap}.step-state{margin-left:33px}footer{flex-direction:column;gap:7px}}
+
+.range-input:disabled{opacity:.28;cursor:not-allowed}
