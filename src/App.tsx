@@ -3,6 +3,7 @@ import { ArrowDownToLine, ArrowUpFromLine, Check, ChevronDown, ImagePlus, Info, 
 import { groups, starterSliders } from "./data/sliders";
 import type { ShapeSlider, SliderGroup } from "./types";
 import { parseShapeXml } from "./lib/shapeXml";
+import packageJson from "../package.json";
 
 type ImageSlot = "reference" | "front" | "side" | "back";
 type Images = Partial<Record<ImageSlot, string>>;
@@ -217,7 +218,7 @@ function App() {
       </div>
     </section>
 
-    <footer><span>shAIper <b>0.1.0</b></span><span>Built around measured shape data, not mesh assumptions.</span><span>Images remain in this browser session.</span></footer>
+    <footer><span>shAIper <b>{packageJson.version}</b></span><span>Built around measured shape data, not mesh assumptions.</span><span>Images remain in this browser session.</span></footer>
   </main>;
 }
 
