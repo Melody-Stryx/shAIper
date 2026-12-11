@@ -18,15 +18,15 @@ Compare a desired body appearance with a user's current Second Life avatar and r
 
 ## Desktop app
 
-shAIper runs in its own Tauri window. It does not open a browser tab.
+shAIper runs in its own Tauri window.
 
-- **Launch:** open the installed `shAIper.exe`.
-- **Updates:** the app checks GitHub Releases in the background on startup, verifies signed updates, installs them, and relaunches.
+- **Launch:** run `shAIper-launcher.exe` once. It downloads and starts the desktop runtime.
+- **Updates:** the launcher checks the public GitHub release manifest, verifies the runtime SHA-256, and updates automatically without interrupting an open session.
+- **No setup:** no account, token, signing key, GitHub secret, or installer wizard.
 - **Development:** `npm run desktop:dev`.
 - **Build:** `npm run desktop:build`.
-- **Release:** push a version tag such as `v0.1.1`; GitHub Actions builds the Windows installer and publishes the signed updater manifest.
 
-The updater signing key is deliberately not stored in this repository. See [Desktop release setup](doc/DESKTOP.md) for the one-time GitHub secret configuration.
+Get the launcher from [shAIper latest release](https://github.com/Melody-Stryx/shAIper/releases/tag/latest).
 
 ## Exporting your shape from Second Life
 
