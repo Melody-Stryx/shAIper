@@ -1,34 +1,15 @@
-name: Build and Release
+name: Build shAIper
 
 on:
   push:
     branches: [main]
-    tags: ["v*"]
-  pull_request:
   workflow_dispatch:
-    inputs:
-      version:
-        description: "Release version, for example 0.1.0"
-        required: true
-        type: string
 
 permissions:
   contents: write
 
 jobs:
   build:
-    if: github.event_name != 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/')
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - run: npm install
-      - run: npm run build
-
-  desktop-check:
-    if: github.event_name != 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,32 +17,30 @@ jobs:
         with:
           node-version: 20
       - uses: dtolnay/rust-toolchain@stable
-      - run: npm install
-      - name: Compile desktop application without packaging
-        run: npm run tauri build -- --no-bundle
-
-  release-windows:
-    if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Build desktop runtime
+        run: |
+          npm install
+          npm run desktop:build
+      - name: Package runtime
+        shell: pwsh
+        run: |
+          $version = (node -p "require('./package.json').version")
+          New-Item -ItemType Directory -Force release | Out-Null
+          Copy-Item "src-tauri/target/release/shAIper.exe" "release/shAIper.exe"
+          Compress-Archive -Path "release/shAIper.exe" -DestinationPath "release/shAIper-windows-x64.zip"
+          $hash = (Get-FileHash "release/shAIper-windows-x64.zip" -Algorithm SHA256).Hash.ToLower()
+          @{ version = $version; asset = "shAIper-windows-x64.zip"; sha256 = $hash } | ConvertTo-Json | Set-Content "release/latest.json"
+      - name: Build bootstrap launcher
+        run: cargo build --release --manifest-path launcher/Cargo.toml
+      - name: Publish rolling release
+        uses: softprops/action-gh-release@v2
         with:
-          node-version: 20
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Set app version from release tag
-        run: node scripts/set-version.mjs "${{ inputs.version || github.ref_name }}"
-      - run: npm install
-      - name: Build, sign and publish shAIper
-        uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        with:
-          tagName: v__VERSION__
-          releaseName: shAIper v__VERSION__
-          releaseBody: "shAIper desktop release. Install the Windows app or let an existing installation update automatically."
-          releaseDraft: false
-          prerelease: false
-          includeUpdaterJson: true
+          tag_name: latest
+          name: shAIper latest
+          prerelease: true
+          make_latest: false
+          body: "Automatically updated desktop build from the main branch. Download shAIper-launcher.exe once; it keeps the installed app current."
+          files: |
+            release/shAIper-windows-x64.zip
+            release/latest.json
+            launcher/target/release/shAIper-launcher.exe
