@@ -1,38 +1,22 @@
 # shAIper Desktop
 
-## Runtime
+## One-file launcher
+
+Download and run **shAIper-launcher.exe** from the repository's [latest release](https://github.com/Melody-Stryx/shAIper/releases/tag/latest). The launcher is the only file users need to keep or click.
+
+On first launch it downloads the current Windows runtime into `%LOCALAPPDATA%/shAIper/app`, verifies the SHA-256 hash published with the release, and starts shAIper. On later launches it checks the public latest-release manifest and replaces the local runtime when a newer build is available. If shAIper is already running, the launcher leaves that session untouched and starts it normally; the update is applied the next time the app is closed and the launcher is run.
+
+No GitHub account, access token, signing key, repository secret, installer wizard, or manual update is required. GitHub Actions builds and publishes the rolling release automatically on pushes to `main`.
+
+## Runtime and data
 
 The desktop shell uses Tauri 2 and opens the existing React application in a native Windows window. It does not launch a browser.
 
-The frontend remains local-first: reference images, avatar images and shape profiles stay in the app's local webview storage/session. No image upload endpoint is configured.
+The runtime executable is stored separately from user data. User profiles and browser-local app data are kept in the Windows WebView2 application data directory and are not overwritten by runtime updates.
 
-## Startup update flow
+Images and profile data remain local; no image upload endpoint is configured.
 
-1. shAIper opens its desktop window.
-2. It checks the public GitHub Releases updater manifest.
-3. Tauri verifies an available installer with the embedded Minisign public key.
-4. A valid update is downloaded and installed.
-5. The app relaunches into the new version.
-
-A failed or unavailable update check does not prevent the current app from opening.
-
-## One-time release signing setup
-
-The public key is embedded in `src-tauri/tauri.conf.json`. The matching private key must remain secret and is never committed.
-
-Add this GitHub Actions repository secret:
-
-- `TAURI_SIGNING_PRIVATE_KEY`: the complete contents of the private key file supplied separately.
-
-The current key is unencrypted, so `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` is intentionally blank and does not need to be added.
-
-GitHub path: repository **Settings → Secrets and variables → Actions → New repository secret**.
-
-Once those secrets exist, pushing a tag such as `v0.1.1` runs the Windows release workflow. It builds the NSIS installer, signs the updater artifact, creates the GitHub Release, and uploads `latest.json`.
-
-Do not rotate or lose the private key after publishing the first version. Existing installations trust the public key already embedded in their executable.
-
-## Local development
+## Development
 
 Requirements: Node.js 20+, Rust stable, and the Windows C++ build tools required by Tauri.
 
@@ -40,6 +24,5 @@ Requirements: Node.js 20+, Rust stable, and the Windows C++ build tools required
 npm install
 npm run desktop:dev
 npm run desktop:build
+cargo build --release --manifest-path launcher/Cargo.toml
 ```
-
-The installer is generated under `src-tauri/target/release/bundle/nsis/`.
