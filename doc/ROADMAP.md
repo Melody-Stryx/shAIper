@@ -18,10 +18,10 @@ A mesh-agnostic Second Life shape assistant. Users provide a target image, their
 ## Milestone 1: Desktop application
 
 - [x] Add a standalone Tauri desktop window.
-- [x] Add Windows installer packaging through GitHub Actions.
-- [x] Add signed update checks on application startup.
-- [ ] Complete first signed release after the repository updater secret is configured.
-- [ ] Verify installation and update behaviour on Windows.
+- [x] Add a one-file Windows bootstrap launcher.
+- [x] Add automatic public-release update checks and SHA-256 verification.
+- [x] Keep runtime updates separate from user data.
+- [ ] Verify first-launch bootstrap and in-place update on Windows.
 
 ## Milestone 2: Visual measurement
 
