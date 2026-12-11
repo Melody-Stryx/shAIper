@@ -178,7 +178,7 @@ function App() {
           </div>
           <label className="field-label" htmlFor="profile-name">PROFILE NAME</label>
           <input id="profile-name" className="text-input" value={profileName} onChange={e => setProfileName(e.target.value)} />
-          <div className="profile-meta"><span><span className="mini-dot" /> {sliders.length} standard parameters</span><span>Scale: 0–100</span></div>
+          <div className="profile-meta"><span><span className="mini-dot" /> {sliders.filter(s => s.current !== null).length}/{sliders.length} values imported</span><span>Scale: 0–100</span></div>
           <p className="import-hint">Export in Second Life: Develop → Avatar → Character Tests → Appearance to XML.</p>
         </section>
 
@@ -187,7 +187,7 @@ function App() {
             <div><div className="section-kicker">03 / SLIDER CROSS-REFERENCE</div><h2>Slider ranges</h2></div>
             <span className="tag tag-muted">{sliders.length} PARAMETERS</span>
           </div>
-          <p className="panel-copy compact">Enter current values and target ranges. These become the reference data for calibration and matching.</p>
+          <p className="panel-copy compact">Import your Second Life XML to populate current values, then enter target ranges for comparison.</p>
           <div className="tabs" role="tablist">
             {groups.map(group => <button key={group} role="tab" aria-selected={activeGroup === group} className={activeGroup === group ? "active" : ""} onClick={() => setActiveGroup(group)}>{group}</button>)}
           </div>
