@@ -10,35 +10,17 @@
     "frontendDist": "../dist"
   },
   "app": {
-    "windows": [
-      {
-        "label": "main",
-        "title": "shAIper",
-        "width": 1440,
-        "height": 1000,
-        "minWidth": 1100,
-        "minHeight": 720,
-        "center": true,
-        "resizable": true
-      }
-    ],
-    "security": {
-      "csp": null
-    }
+    "windows": [{
+      "label": "main",
+      "title": "shAIper",
+      "width": 1440,
+      "height": 1000,
+      "minWidth": 1100,
+      "minHeight": 720,
+      "center": true,
+      "resizable": true
+    }],
+    "security": { "csp": null }
   },
-  "bundle": {
-    "active": true,
-    "targets": [
-      "nsis"
-    ],
-    "createUpdaterArtifacts": true
-  },
-  "plugins": {
-    "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDIwOWU0N2MwM2U5ODhmZTYKUldRZ25rZkFQcGlQNWg2Q1NUdERJMW1ZY2R1NFMxaFZHMkNTUzJIRDIxU3FhRm9NVjY3MUk0NEgK",
-      "endpoints": [
-        "https://github.com/Melody-Stryx/shAIper/releases/latest/download/latest.json"
-      ]
-    }
-  }
+  "bundle": { "active": false }
 }
