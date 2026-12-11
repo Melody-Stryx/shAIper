@@ -1,0 +1,44 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "shAIper",
+  "version": "0.1.0",
+  "identifier": "com.melodystryxx.shaiper",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "shAIper",
+        "width": 1440,
+        "height": 1000,
+        "minWidth": 1100,
+        "minHeight": 720,
+        "center": true,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "untrusted comment: minisign public key: 209e47c03e988fe6\nRWQgnkfAPpiP5h6CSTtDI1mYcdu4S1hVG2CSS2HD21SqaFoMV671I44H",
+      "endpoints": [
+        "https://github.com/Melody-Stryx/shAIper/releases/latest/download/latest.json"
+      ]
+    }
+  }
+}
