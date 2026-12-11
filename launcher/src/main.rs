@@ -3,7 +3,7 @@
 use reqwest::blocking::Client;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
-use std::{fs, io::{Read, Write}, path::PathBuf, process::Command, time::Duration};
+use std::{fs, io::Write, path::PathBuf, process::Command, time::Duration};
 
 const RELEASE_API: &str = "https://api.github.com/repos/Melody-Stryx/shAIper/releases/tags/latest";
 const APP_NAME: &str = "shAIper.exe";
@@ -29,67 +29,67 @@ fn is_running() -> bool {
 }
 
 fn run() -> Result<(), String> {
+    let root = app_dir()?;
+    fs::create_dir_all(&root).map_err(|e| e.to_string())?;
+    let executable = root.join(APP_NAME);
+
+    // A running app is left completely alone. Its next launcher start applies updates.
+    if is_running() { return Ok(()); }
+
     let client = Client::builder()
         .user_agent("shAIper-bootstrap")
         .timeout(Duration::from_secs(90))
         .build().map_err(|e| e.to_string())?;
 
-    let root = app_dir()?;
-    fs::create_dir_all(&root).map_err(|e| e.to_string())?;
-    let executable = root.join(APP_NAME);
+    let release: Release = client.get(RELEASE_API).send()
+        .map_err(|e| format!("Could not check for shAIper updates: {e}"))?
+        .error_for_status().map_err(|e| e.to_string())?
+        .json().map_err(|e| e.to_string())?;
+
+    let manifest_asset = release.assets.iter().find(|a| a.name == "latest.json")
+        .ok_or("The latest release has no update manifest")?;
+    let manifest: Manifest = client.get(&manifest_asset.browser_download_url).send()
+        .map_err(|e| e.to_string())?.error_for_status().map_err(|e| e.to_string())?
+        .json().map_err(|e| e.to_string())?;
+
     let version_file = root.join("version.txt");
-
-    // Never replace an executable while Windows has it open.
-    if !is_running() {
-        let release: Release = client.get(RELEASE_API).send()
-            .map_err(|e| format!("Could not check for shAIper updates: {e}"))?
-            .error_for_status().map_err(|e| e.to_string())?
-            .json().map_err(|e| e.to_string())?;
-
-        let manifest_asset = release.assets.iter().find(|a| a.name == "latest.json")
-            .ok_or("The latest release has no update manifest")?;
-        let manifest: Manifest = client.get(&manifest_asset.browser_download_url).send()
+    let installed = fs::read_to_string(&version_file).unwrap_or_default();
+    if !executable.exists() || installed.trim() != manifest.version {
+        let asset = release.assets.iter().find(|a| a.name == manifest.asset)
+            .ok_or("The latest release has no Windows runtime package")?;
+        let bytes = client.get(&asset.browser_download_url).send()
             .map_err(|e| e.to_string())?.error_for_status().map_err(|e| e.to_string())?
-            .json().map_err(|e| e.to_string())?;
+            .bytes().map_err(|e| e.to_string())?;
 
-        let installed = fs::read_to_string(&version_file).unwrap_or_default();
-        if !executable.exists() || installed.trim() != manifest.version {
-            let asset = release.assets.iter().find(|a| a.name == manifest.asset)
-                .ok_or("The latest release has no Windows runtime package")?;
-            let bytes = client.get(&asset.browser_download_url).send()
-                .map_err(|e| e.to_string())?.error_for_status().map_err(|e| e.to_string())?
-                .bytes().map_err(|e| e.to_string())?;
-
-            let digest = format!("{:x}", Sha256::digest(&bytes));
-            if digest != manifest.sha256.to_lowercase() {
-                return Err("The downloaded runtime failed SHA-256 verification.".into());
-            }
-
-            let archive_path = root.join("runtime-update.zip");
-            fs::write(&archive_path, &bytes).map_err(|e| e.to_string())?;
-            let file = fs::File::open(&archive_path).map_err(|e| e.to_string())?;
-            let mut archive = zip::ZipArchive::new(file).map_err(|e| e.to_string())?;
-            let mut found = false;
-            for i in 0..archive.len() {
-                let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
-                if entry.name().ends_with(APP_NAME) {
-                    let staged = root.join("shAIper.new.exe");
-                    let mut output = fs::File::create(&staged).map_err(|e| e.to_string())?;
-                    std::io::copy(&mut entry, &mut output).map_err(|e| e.to_string())?;
-                    output.flush().map_err(|e| e.to_string())?;
-                    found = true;
-                    break;
-                }
-            }
-            if !found { return Err("The update package did not contain shAIper.exe".into()); }
-            fs::rename(root.join("shAIper.new.exe"), &executable)
-                .or_else(|_| {
-                    let _ = fs::remove_file(&executable);
-                    fs::rename(root.join("shAIper.new.exe"), &executable)
-                }).map_err(|e| format!("Could not install the update: {e}"))?;
-            fs::write(&version_file, manifest.version).map_err(|e| e.to_string())?;
-            let _ = fs::remove_file(archive_path);
+        let digest = format!("{:x}", Sha256::digest(&bytes));
+        if digest != manifest.sha256.to_lowercase() {
+            return Err("The downloaded runtime failed SHA-256 verification.".into());
         }
+
+        let archive_path = root.join("runtime-update.zip");
+        fs::write(&archive_path, &bytes).map_err(|e| e.to_string())?;
+        let file = fs::File::open(&archive_path).map_err(|e| e.to_string())?;
+        let mut archive = zip::ZipArchive::new(file).map_err(|e| e.to_string())?;
+        let mut found = false;
+        for i in 0..archive.len() {
+            let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
+            if entry.name().ends_with(APP_NAME) {
+                let staged = root.join("shAIper.new.exe");
+                let mut output = fs::File::create(&staged).map_err(|e| e.to_string())?;
+                std::io::copy(&mut entry, &mut output).map_err(|e| e.to_string())?;
+                output.flush().map_err(|e| e.to_string())?;
+                found = true;
+                break;
+            }
+        }
+        if !found { return Err("The update package did not contain shAIper.exe".into()); }
+        fs::rename(root.join("shAIper.new.exe"), &executable)
+            .or_else(|_| {
+                let _ = fs::remove_file(&executable);
+                fs::rename(root.join("shAIper.new.exe"), &executable)
+            }).map_err(|e| format!("Could not install the update: {e}"))?;
+        fs::write(&version_file, manifest.version).map_err(|e| e.to_string())?;
+        let _ = fs::remove_file(archive_path);
     }
 
     Command::new(&executable).current_dir(&root).spawn()
