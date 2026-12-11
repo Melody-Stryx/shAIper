@@ -1,6 +1,6 @@
 # shAIper
 
-A visual-to-slider assistant for Second Life avatar shapes.
+A visual-to-slider assistant for Second Life avatar shapes, packaged as a standalone Windows desktop application.
 
 ## Product goal
 
@@ -14,9 +14,21 @@ Compare a desired body appearance with a user's current Second Life avatar and r
 - Use the modern `u8` field when present to recover displayed 0–100 slider values.
 - Support legacy XML `value` fields using the matching official avatar parameter limits.
 - Edit target ranges and export a shAIper JSON profile.
-- Keep image processing and profile data in the browser; no image upload service is used.
+- Keep image processing and profile data local; no image upload service is used.
 
-### Exporting your shape from Second Life
+## Desktop app
+
+shAIper runs in its own Tauri window. It does not open a browser tab.
+
+- **Launch:** open the installed `shAIper.exe`.
+- **Updates:** the app checks GitHub Releases in the background on startup, verifies signed updates, installs them, and relaunches.
+- **Development:** `npm run desktop:dev`.
+- **Build:** `npm run desktop:build`.
+- **Release:** push a version tag such as `v0.1.1`; GitHub Actions builds the Windows installer and publishes the signed updater manifest.
+
+The updater signing key is deliberately not stored in this repository. See [Desktop release setup](doc/DESKTOP.md) for the one-time GitHub secret configuration.
+
+## Exporting your shape from Second Life
 
 In a viewer that supports the feature, open the Develop menu and choose **Avatar → Character Tests → Appearance to XML**. The viewer writes an XML archetype export. Import that XML using **Import shape** in shAIper.
 
@@ -24,12 +36,14 @@ The exact menu location can vary by viewer. The XML importer only imports recogn
 
 ## Development
 
-Requires Node.js 20+.
+Requires Node.js 20+ and the Rust toolchain for desktop builds.
 
 ```bash
 npm install
 npm run dev
 npm run build
+npm run desktop:dev
+npm run desktop:build
 ```
 
 ## Core principles
@@ -38,7 +52,7 @@ npm run build
 - Evidence-led: never invent slider mappings or present unvalidated values as measured results.
 - Range-based: return target and acceptable ranges, with trade-offs where sliders interact.
 - Multi-view: use consistent front, side and back views where available; a single image cannot reveal hidden dimensions.
-- Local-first: images and profile data remain in the browser session unless the user exports them.
+- Local-first: images and profile data remain on the device unless the user exports them.
 
 ## Planned system
 
