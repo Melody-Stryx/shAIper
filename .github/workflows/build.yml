@@ -24,7 +24,7 @@ jobs:
       - name: Package runtime
         shell: pwsh
         run: |
-          $version = (node -p "require('./package.json').version")
+          $version = "$(node -p "require('./package.json').version")-${{ github.run_number }}"
           New-Item -ItemType Directory -Force release | Out-Null
           Copy-Item "src-tauri/target/release/shAIper.exe" "release/shAIper.exe"
           Compress-Archive -Path "release/shAIper.exe" -DestinationPath "release/shAIper-windows-x64.zip"
@@ -32,6 +32,18 @@ jobs:
           @{ version = $version; asset = "shAIper-windows-x64.zip"; sha256 = $hash } | ConvertTo-Json | Set-Content "release/latest.json"
       - name: Build bootstrap launcher
         run: cargo build --release --manifest-path launcher/Cargo.toml
+      - name: Point rolling release tag at this build
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const sha = context.sha;
+            try {
+              await github.rest.git.getRef({ owner: context.repo.owner, repo: context.repo.repo, ref: 'tags/latest' });
+              await github.rest.git.updateRef({ owner: context.repo.owner, repo: context.repo.repo, ref: 'tags/latest', sha, force: true });
+            } catch (error) {
+              if (error.status !== 404) throw error;
+              await github.rest.git.createRef({ owner: context.repo.owner, repo: context.repo.repo, ref: 'refs/tags/latest', sha });
+            }
       - name: Publish rolling release
         uses: softprops/action-gh-release@v2
         with:
@@ -39,7 +51,7 @@ jobs:
           name: shAIper latest
           prerelease: true
           make_latest: false
-          body: "Automatically updated desktop build from the main branch. Download shAIper-launcher.exe once; it keeps the installed app current."
+          body: "Automatically updated desktop build from main. Download shAIper-launcher.exe once; it keeps the installed app current."
           files: |
             release/shAIper-windows-x64.zip
             release/latest.json
